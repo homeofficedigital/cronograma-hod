@@ -45,10 +45,11 @@ h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:300;letter-spacing:.015e
 <style>
 .notice{background:var(--card);border:1.5px solid var(--card2);border-radius:24px;padding:20px 24px;margin:8px 0 0}
 .notice p{margin:0;max-width:70ch}
+.notice[hidden]{display:none}
 .notice strong{color:var(--lime);font-weight:600}
 </style>
 <section class="band" style="padding-block:0"><div class="wrap">
-  <div class="notice"><p><strong>Atenção:</strong> hoje, excepcionalmente, às 20h, Felipe e Diego fazem um evento especial no YouTube para todos os alunos, em paralelo à mentoria exclusiva dos membros Black. E amanhã, às 19h, tem o tão esperado sorteio do MacBook!</p></div>
+  <div class="notice" id="notice" hidden><p><strong>Não perca:</strong> <span id="noticeTxt"></span></p></div>
 </div></section>
 
 <style>
@@ -87,10 +88,15 @@ footer .sig{font:300 20px/1.4 Fraunces,Georgia,serif;letter-spacing:.015em;color
 
 <script>
 {
+// Cronograma da semana. d=data, s=início, e=término, t=título, w=local, a=público (opcional).
+// aviso (opcional): texto próprio para o destaque do topo; sem ele, a página monta um texto padrão.
+// {dia} vira "hoje", "amanhã" ou o dia da semana; {hora} vira o horário de início.
 const EV=[
  {d:'2026-12-07',s:'19:00',e:'21:00',t:'Mentoria HOD BLACK',w:'Discord',a:'Exclusiva para membros Black',black:true},
- {d:'2026-12-07',s:'20:00',e:'21:00',est:true,t:'Retrospectiva 2026 e oportunidades para 2027 com Felipe e Diego',w:'YouTube',a:'Para todos os alunos'},
- {d:'2026-12-08',s:'19:00',e:'19:30',t:'Sorteio do MacBook com Felipe e Luiza',w:'Google Meet',a:'Para todos os alunos'},
+ {d:'2026-12-07',s:'20:00',e:'21:00',est:true,t:'Retrospectiva 2026 e oportunidades para 2027 com Felipe e Diego',w:'YouTube',a:'Para todos os alunos',
+  aviso:'{dia}, excepcionalmente, às {hora}, Felipe e Diego fazem um evento especial no YouTube para todos os alunos, em paralelo à mentoria exclusiva dos membros Black.'},
+ {d:'2026-12-08',s:'19:00',e:'19:30',t:'Sorteio do MacBook com Felipe e Luiza',w:'Google Meet',a:'Para todos os alunos',
+  aviso:'{dia}, às {hora}, tem o tão esperado sorteio do MacBook!'},
  {d:'2026-12-08',s:'19:30',e:'21:30',t:'Vagas e Estratégias',w:'Google Meet'},
  {d:'2026-12-09',s:'19:30',e:'20:30',t:'Aula de Inglês com Carlos Felipe',w:'Google Meet'},
  {d:'2026-12-10',s:'14:30',e:'15:30',est:true,t:'Monitoria com Diego',w:'Google Meet'},
@@ -116,6 +122,21 @@ const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(t
 
 const now=new Date();
 const todayStr=new Date(now.getTime()-3*3600e3).toISOString().slice(0,10);
+const dayLabel=d=>{const diff=Math.round((new Date(d+'T12:00:00Z')-new Date(todayStr+'T12:00:00Z'))/864e5);
+  if(diff===0)return 'hoje';if(diff===1)return 'amanhã';
+  const w=new Date(d+'T12:00:00Z').getUTCDay();return (w===0||w===6?'no ':'na ')+DN[w].toLowerCase()+' ('+ddmm(d)+')'};
+const pad='{dia}, às {hora}, tem {t}, no {w}{a}.';
+const prox=EV.filter(e=>now<dt(e.d,e.e)).sort((x,y)=>dt(x.d,x.s)-dt(y.d,y.s));
+if(prox.length){
+  const alvo=prox[0].d,doDia=prox.filter(e=>e.d===alvo);
+  const txt=doDia.map((e,i)=>{
+    if(now>=dt(e.d,e.s)){const s='agora tem '+e.t+', no '+e.w+(e.est?'':', até '+hh(e.e))+'.';return i===0?s.charAt(0).toUpperCase()+s.slice(1):'E também '+s.slice(6)}
+    let s=(e.aviso||pad).replace('{t}',e.t).replace('{w}',e.w).replace('{a}',e.black?' (exclusiva para membros Black)':'').replace('{hora}',hh(e.s));
+    if(i===0){s=s.replace('{dia}',dayLabel(alvo));return s.charAt(0).toUpperCase()+s.slice(1)}
+    return 'E '+s.replace('{dia}, ','').replace('{dia} ','');
+  }).join(' ');
+  document.getElementById('noticeTxt').textContent=txt;document.getElementById('notice').hidden=false;
+}
 const days=[...new Set(EV.map(e=>e.d))];
 document.getElementById('days').innerHTML=days.map(d=>{
   const wd=DN[new Date(d+'T12:00:00-03:00').getUTCDay()];
